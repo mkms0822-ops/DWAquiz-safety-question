@@ -4,7 +4,7 @@ const TAU = Math.PI * 2;
 const $ = id => document.getElementById(id), { QUIZ, LINES, RUBY, VOICE = {} } = window;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem('dwaQuiz.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dwaQuiz.' + k, JSON.stringify(v)); } catch (e) {} } };
-const set = Object.assign({ prize: 'perfect', count: '3', pool: 'all', gender: 'on', idle: '60', unit: 'A', bgm: 'random', bgmVol: .28, voiceVol: 1, mimiVoice: true, tts: '' }, store.get('set', {}));
+const set = Object.assign({ prize: 'perfect', count: '3', pool: 'all', gender: 'on', idle: '60', unit: 'A', bgm: 'random', bgmVol: .28, voiceVol: 1, mimiVoice: true, tts: '' }, store.get('set', {}), { pool: 'all' });
 const saveSet = () => store.set('set', set);
 
 const AGES = [
@@ -150,7 +150,7 @@ function stats() { const l = store.get('log', []), t = l.filter(x => x.t.startsW
 
 /* ===== スタッフ設定 ===== */
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
-function voiceNote() { const v = QUIZ.filter(voiced).length; $('voice-note').textContent = `ミミの声がそろっている問題：${v} / ${QUIZ.length}問。残りは端末の日本語音声が読みます${jaVoices().length ? '' : '（この端末には日本語音声が見つかりません）'}。`; }
+function voiceNote() { const v = QUIZ.filter(voiced).length; $('voice-note').textContent = `ミミの声がそろっている問題：${v} / ${QUIZ.length}問${v < QUIZ.length ? '。残りは端末の日本語音声が読みます' + (jaVoices().length ? '' : '（この端末には日本語音声が見つかりません）') : ''}。`; }
 function openStaff() { stopVoice(); stats(); voiceNote(); fillVoices(); offlineNote(); document.querySelectorAll('[data-set]').forEach(e => { const k = e.dataset.set; if (e.type === 'checkbox') e.checked = !!set[k]; else e.value = set[k]; }); $('o-staff').classList.add('on'); }
 document.querySelectorAll('[data-set]').forEach(e => e.addEventListener(e.type === 'range' ? 'input' : 'change', () => { const k = e.dataset.set; set[k] = e.type === 'checkbox' ? e.checked : e.value; saveSet(); if (k === 'bgm') { started = true; if (loadBgm()) playBgm(); syncBtns(); } if (k === 'bgmVol') bgm.volume = vol(); lead(); }));
 function fillVoices() { const s = $('tts-voice'); s.innerHTML = '<option value="">自動</option>' + jaVoices().map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''); s.value = set.tts; }
@@ -166,9 +166,9 @@ $('in-img').onchange = e => { const f = e.target.files[0]; if (!f) return; const
 $('btn-img-reset').onclick = () => { customImg = null; try { localStorage.removeItem('dwaQuiz.img'); } catch (e) {} buildMimi(); };
 
 /* オフライン */
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'mimi.js', 'questions.js', 'voice/manifest.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'bgm/bgm1.mp3', 'bgm/bgm2.mp3', 'bgm/bgm3.mp3'].concat(Object.keys(VOICE).map(f => 'voice/' + f)), CACHE = 'dwa-quiz-v2';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'mimi.js', 'questions.js', 'voice/manifest.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'bgm/bgm1.mp3', 'bgm/bgm2.mp3', 'bgm/bgm3.mp3'].concat(Object.keys(VOICE).map(f => 'voice/' + f)), CACHE = 'dwa-quiz-v3';
 const canCache = location.protocol.startsWith('http') && 'serviceWorker' in navigator && 'caches' in window;
-async function offlineNote() { const n = $('offline-note'); if (!canCache) { n.textContent = location.protocol === 'file:' ? 'パソコンに保存したファイルで動いています。インターネットは不要です。' : 'この表示方法ではオフライン保存は使えません。'; $('btn-offline').hidden = true; return; } const c = await caches.open(CACHE), k = await c.keys(); n.textContent = k.length >= FILES.length ? 'オフライン保存ずみ。電波がなくても遊べます。' : '会場の電波が弱いときのために、前日までに保存しておくと安心です（約25MB）。'; }
+async function offlineNote() { const n = $('offline-note'); if (!canCache) { n.textContent = location.protocol === 'file:' ? 'パソコンに保存したファイルで動いています。インターネットは不要です。' : 'この表示方法ではオフライン保存は使えません。'; $('btn-offline').hidden = true; return; } const c = await caches.open(CACHE), k = await c.keys(); n.textContent = k.length >= FILES.length ? 'オフライン保存ずみ。電波がなくても遊べます。' : '会場の電波が弱いときのために、前日までに保存しておくと安心です（約35MB）。'; }
 $('btn-offline').onclick = async () => { const b = $('btn-offline'); b.disabled = true; try { const c = await caches.open(CACHE); for (let i = 0; i < FILES.length; i++) { const r = await fetch(FILES[i], { cache: 'reload' }); if (!r.ok) throw 0; await c.put(new URL(FILES[i], location.href).href, r); b.textContent = `保存中 ${i + 1}/${FILES.length}`; } toast('保存できました'); } catch (e) { toast('保存できませんでした。電波を確認してもう一度おしてください'); } b.disabled = false; b.textContent = 'オフライン用に全部保存'; offlineNote(); };
 if (canCache) navigator.serviceWorker.register('sw.js').catch(() => {});
 

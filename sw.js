@@ -1,5 +1,5 @@
 /* 電波が弱い会場でも動くようにする保存係。更新したら V の数字を上げる */
-const V = 'dwa-quiz-v2', CORE = ['./', 'index.html', 'style.css', 'app.js', 'mimi.js', 'questions.js', 'voice/manifest.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const V = 'dwa-quiz-v3', CORE = ['./', 'index.html', 'style.css', 'app.js', 'mimi.js', 'questions.js', 'voice/manifest.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('dwa-quiz-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 async function part(res, range) { const b = await res.arrayBuffer(), m = /bytes=(\d*)-(\d*)/.exec(range) || [], s = m[1] ? +m[1] : 0, e = m[2] ? Math.min(+m[2], b.byteLength - 1) : b.byteLength - 1; return new Response(b.slice(s, e + 1), { status: 206, headers: { 'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${s}-${e}/${b.byteLength}`, 'Content-Length': e - s + 1, 'Accept-Ranges': 'bytes' } }); }
